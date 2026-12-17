@@ -814,6 +814,24 @@ class TupleVariationTest(unittest.TestCase):
             (0, b"", b""),
         )
 
+    def test_compileTupleVariationStore_too_many_tuples(self):
+        variations = [TupleVariation({"wght": (0.0, 1.0, 1.0)}, [1])] * 4096
+        with self.assertRaisesRegex(TTLibError, "more than 4095 tuple variations"):
+            compileTupleVariationStore(
+                variations, pointCount=1, axisTags=["wght"], sharedTupleIndices={}
+            )
+
+    def test_compileTupleVariationStore_roundTrip_max_tuples(self):
+        variations = [TupleVariation({"wght": (0.0, 1.0, 1.0)}, [1])] * 4095
+        variations.append(TupleVariation({"wght": (0.0, 1.0, 1.0)}, [None]))
+        count, tuples, data = compileTupleVariationStore(
+            variations, pointCount=1, axisTags=["wght"], sharedTupleIndices={}
+        )
+        decoded = decompileTupleVariationStore(
+            "cvar", ["wght"], count, 1, {}, tuples + data, 0, len(tuples)
+        )
+        self.assertEqual(len(decoded), 4095)
+
     def test_compileTupleVariationStore_roundTrip_cvar(self):
         deltas = [1, 2, 3, 4]
         variations = [
